@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=UpscaleLab
+Comment=AI image upscaler — Light, Standard and Max modes, CPU-friendly
+Exec=upscalelab
+Icon=upscalelab
+Terminal=false
+Categories=Graphics;Photography;
+Keywords=upscale;image;ai;real-esrgan;enhance;
+MimeType=image/png;image/jpeg;image/webp;

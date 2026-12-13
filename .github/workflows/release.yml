@@ -1,0 +1,39 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version tag, e.g. v1.0.0"
+        required: true
+        default: "v1.0.0"
+permissions:
+  contents: write
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: System deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+      - name: Build .deb and AppImage
+        run: |
+          chmod +x scripts/*.sh packaging/*.sh
+          ./packaging/build_deb.sh
+          ./packaging/build_appimage.sh
+          ls -lh dist/*.deb dist/*.AppImage
+          cd dist && sha256sum *.deb *.AppImage > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ inputs.version }}"
+          if gh release view "$version" >/dev/null 2>&1; then
+            gh release upload "$version" dist/*.deb dist/*.AppImage dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "$version" dist/*.deb dist/*.AppImage dist/SHA256SUMS.txt \
+              --title "UpscaleLab $version" \
+              --notes "Rust AI image upscaler for Linux. Light (old computers, CPU) / Standard (x4plus) / Max (x4plus + TTA) modes, 2x/4x, batch, before/after slider. No Electron, no Vulkan GPU required. Models bundled (Real-ESRGAN, BSD-3-Clause — see NOTICE)."
+          fi

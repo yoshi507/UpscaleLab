@@ -1,0 +1,57 @@
+UpscaleLab bundles pretrained Real-ESRGAN model weights, exported to ONNX.
+The app code is MIT (see LICENSE). The models are NOT MIT — they are
+BSD-3-Clause, as below. No non-commercial community models are used.
+
+Models
+------
+1. realesr-general-x4v3.onnx  (Light mode)
+   Real-ESRGAN General x4v3 (SRVGGNetCompact) weights from
+   xinntao/Real-ESRGAN release v0.2.5.0, exported to ONNX
+   (huggingface.co/vlad-grig/realesr-general-x4v3-onnx).
+   SHA-256 7b10e80021ec3e0ff35017ae5022791879d93a799b2e201e1010a37510202266
+
+2. realesrgan-x4plus-fp16.onnx  (Standard and Max modes)
+   RealESRGAN_x4plus (RRDBNet) weights from xinntao/Real-ESRGAN,
+   exported to ONNX with fp16 weights
+   (huggingface.co/othytenk/realesrgan-x4plus).
+   SHA-256 9c2b0750c659982c3f98ee32900def52556f945b15dd1f3b81f26baf7390e94f
+
+Real-ESRGAN: Wang, Xie, Dong & Shan, "Real-ESRGAN: Training Real-World
+Blind Super-Resolution with Pure Synthetic Data", ICCV Workshops 2021.
+https://github.com/xinntao/Real-ESRGAN
+
+BSD 3-Clause License
+
+Copyright (c) 2021, Xintao Wang
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+Other components
+----------------
+- ONNX Runtime (Microsoft, MIT) — inference engine, via the `ort` crate.
+- egui/eframe (MIT/Apache-2.0), image (MIT/Apache-2.0), rfd (MIT).

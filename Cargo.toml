@@ -1,0 +1,27 @@
+[package]
+name = "upscalelab"
+version = "1.0.0"
+edition = "2021"
+description = "Lightweight Rust AI image upscaler for Linux — Light, Standard and Max modes, CPU-friendly"
+license = "MIT"
+repository = "https://github.com/yoshi507/UpscaleLab"
+publish = false
+
+[[bin]]
+name = "upscalelab"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+egui = "0.38"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
+ort = { version = "=2.0.0-rc.10", default-features = false, features = ["std", "ndarray"] }
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
