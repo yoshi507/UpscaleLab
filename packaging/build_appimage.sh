@@ -40,7 +40,7 @@ exec "$here/usr/bin/upscalelab" "$@"
 EOF
 chmod 0755 "$appdir/AppRun"
 
-tool="$root/dist/appimagetool-x86_64.AppImage"
+tool="$root/vendor/appimagetool-x86_64.AppImage"
 if [ ! -x "$tool" ]; then
     curl -fL --retry 3 -o "$tool" \
         https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
