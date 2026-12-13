@@ -5,7 +5,7 @@ on:
       version:
         description: "Version tag, e.g. v1.0.0"
         required: true
-        default: "v1.0.0"
+        default: "v1.1.0"
 permissions:
   contents: write
 jobs:
@@ -17,7 +17,7 @@ jobs:
       - name: System deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y dpkg-dev pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+          sudo apt-get install -y dpkg-dev pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev libvulkan-dev libx11-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
       - name: Build .deb and AppImage
         run: |
           chmod +x scripts/*.sh packaging/*.sh
@@ -35,5 +35,5 @@ jobs:
           else
             gh release create "$version" dist/*.deb dist/UpscaleLab-*.AppImage dist/SHA256SUMS.txt \
               --title "UpscaleLab $version" \
-              --notes "Rust AI image upscaler for Linux. Light (old computers, CPU) / Standard (x4plus) / Max (x4plus + TTA) modes, 2x/4x, batch, before/after slider. No Electron, no Vulkan GPU required. Models bundled (Real-ESRGAN, BSD-3-Clause — see NOTICE)."
+              --notes "Rust AI image upscaler for Linux. Light (old computers) / Standard (x4plus) / Max (x4plus + TTA) modes, 2x/4x, batch, before/after slider. New in v1.1.0: Vulkan GPU path (Intel/AMD/NVIDIA via bundled ncnn-Vulkan) with Auto/GPU/CPU device selector and automatic CPU fallback — no GPU required. Models bundled (Real-ESRGAN, BSD-3-Clause — see NOTICE)."
           fi

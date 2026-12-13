@@ -3,3 +3,5 @@
 /models/*.onnx
 /vendor
 *.AppImage
+/models-ncnn/*.bin
+/models-ncnn/*.param

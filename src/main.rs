@@ -5,11 +5,13 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
-use upscale::Mode;
+use upscale::{DevicePref, Mode};
 
 #[derive(Clone, Serialize, Deserialize)]
 struct Settings {
     mode: Mode,
+    #[serde(default)]
+    device: DevicePref,
     scale: u32,
     format: String,
     out_dir: Option<PathBuf>,
@@ -19,6 +21,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             mode: Mode::Light,
+            device: DevicePref::Auto,
             scale: 4,
             format: "png".to_string(),
             out_dir: None,
@@ -28,10 +31,7 @@ impl Default for Settings {
 
 fn settings_path() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")?;
-    Some(
-        PathBuf::from(home)
-            .join(".config/upscalelab/settings.json"),
-    )
+    Some(PathBuf::from(home).join(".config/upscalelab/settings.json"))
 }
 
 fn load_settings() -> Settings {
@@ -62,6 +62,7 @@ enum JobMsg {
         input: PathBuf,
         output: PathBuf,
         secs: f64,
+        backend: String,
     },
     Failed {
         input: PathBuf,
@@ -86,6 +87,7 @@ struct App {
     compare: f32,
     last_output: Option<PathBuf>,
     models_dir: Option<PathBuf>,
+    gpu_detected: Option<String>,
 }
 
 impl App {
@@ -106,6 +108,7 @@ impl App {
             compare: 0.5,
             last_output: None,
             models_dir: upscale::find_models_dir(),
+            gpu_detected: upscale::detect_gpu(),
         }
     }
 
@@ -138,7 +141,8 @@ impl App {
 
     fn start_job(&mut self, ctx: &egui::Context) {
         let Some(models_dir) = self.models_dir.clone() else {
-            self.status = "Models folder not found. Reinstall UpscaleLab or set UPSCALELAB_MODELS.".to_string();
+            self.status = "Models folder not found. Reinstall UpscaleLab or set UPSCALELAB_MODELS."
+                .to_string();
             return;
         };
         if self.queue.is_empty() || self.running {
@@ -164,17 +168,18 @@ impl App {
                     .file_name()
                     .map(|n| n.to_string_lossy().to_string())
                     .unwrap_or_default();
-                let result = (|| -> Result<PathBuf, String> {
-                    let img = image::open(input)
-                        .map_err(|e| format!("Could not open image: {e}"))?;
+                let result = (|| -> Result<(PathBuf, String), String> {
+                    let img =
+                        image::open(input).map_err(|e| format!("Could not open image: {e}"))?;
                     let tx2 = tx.clone();
                     let ctx2 = ctx.clone();
                     let name2 = name.clone();
-                    let out = upscale::upscale_image(
+                    let (out, backend) = upscale::upscale_image(
                         &img,
                         settings.mode,
                         settings.scale,
                         &models_dir,
+                        settings.device,
                         &cancel,
                         move |p| {
                             let _ = tx2.send(JobMsg::Progress {
@@ -192,14 +197,15 @@ impl App {
                         &settings.format,
                     );
                     upscale::save_image(&out, &out_path, &settings.format)?;
-                    Ok(out_path)
+                    Ok((out_path, backend.describe()))
                 })();
                 match result {
-                    Ok(output) => {
+                    Ok((output, backend)) => {
                         let _ = tx.send(JobMsg::Done {
                             input: input.clone(),
                             output,
                             secs: started.elapsed().as_secs_f64(),
+                            backend,
                         });
                     }
                     Err(error) => {
@@ -244,10 +250,12 @@ impl App {
                     input,
                     output,
                     secs,
+                    backend,
                 } => {
                     self.status = format!(
-                        "Done in {}: {}",
+                        "Done in {} on {}: {}",
                         fmt_duration(secs),
+                        backend,
                         output.display()
                     );
                     self.queue.retain(|p| p != &input);
@@ -357,7 +365,7 @@ impl eframe::App for App {
             .show(root_ui, |ui| {
                 ui.add_space(10.0);
                 ui.heading("UpscaleLab");
-                ui.label("AI image upscaler · Rust · CPU-friendly");
+                ui.label("AI image upscaler · Rust · GPU + CPU");
                 ui.add_space(12.0);
 
                 ui.label(egui::RichText::new("Mode").strong());
@@ -408,6 +416,31 @@ impl eframe::App for App {
                         }
                     }
                 });
+
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new("Device").strong());
+                    for d in [DevicePref::Auto, DevicePref::Gpu, DevicePref::Cpu] {
+                        if ui
+                            .selectable_label(self.settings.device == d, d.label())
+                            .clicked()
+                        {
+                            self.settings.device = d;
+                            save_settings(&self.settings);
+                        }
+                    }
+                });
+                ui.label(
+                    egui::RichText::new(match &self.gpu_detected {
+                        Some(name) => format!(
+                            "GPU detected: {name}. Auto uses it, falls back to CPU if it fails."
+                        ),
+                        None => "No Vulkan GPU found — using CPU. Light mode is made for this."
+                            .to_string(),
+                    })
+                    .small()
+                    .weak(),
+                );
 
                 ui.add_space(12.0);
                 if ui.button("📁  Pick images").clicked() {
@@ -502,10 +535,7 @@ impl eframe::App for App {
                 ui.add_space(12.0);
                 ui.label(egui::RichText::new(&self.status).small());
                 if self.models_dir.is_none() {
-                    ui.colored_label(
-                        egui::Color32::LIGHT_RED,
-                        "⚠ Models folder not found",
-                    );
+                    ui.colored_label(egui::Color32::LIGHT_RED, "⚠ Models folder not found");
                 }
             });
 
@@ -535,10 +565,7 @@ impl eframe::App for App {
                         );
                     }
                 });
-                ui.add(
-                    egui::Slider::new(&mut self.compare, 0.0..=1.0)
-                        .text("Before / after"),
-                );
+                ui.add(egui::Slider::new(&mut self.compare, 0.0..=1.0).text("Before / after"));
                 let avail = ui.available_size();
                 let aspect = self.after_size[0] as f32 / self.after_size[1].max(1) as f32;
                 let mut size = avail;
@@ -559,14 +586,12 @@ impl eframe::App for App {
                 let split_x = rect.left() + rect.width() * self.compare;
                 let before_rect =
                     egui::Rect::from_min_max(rect.min, egui::pos2(split_x, rect.bottom()));
-                painter
-                    .with_clip_rect(before_rect)
-                    .image(
-                        before.id(),
-                        rect,
-                        egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
-                        egui::Color32::WHITE,
-                    );
+                painter.with_clip_rect(before_rect).image(
+                    before.id(),
+                    rect,
+                    egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                    egui::Color32::WHITE,
+                );
                 painter.line_segment(
                     [
                         egui::pos2(split_x, rect.top()),
@@ -578,7 +603,9 @@ impl eframe::App for App {
                 ui.centered_and_justified(|ui| {
                     ui.vertical_centered(|ui| {
                         ui.heading("Drop an image to upscale it");
-                        ui.label("Light mode runs on old CPUs — no Vulkan GPU needed.");
+                        ui.label(
+                            "Light mode runs on old CPUs; a Vulkan GPU makes Standard/Max fast.",
+                        );
                         ui.label(
                             egui::RichText::new(
                                 "PNG · JPG · WebP · BMP · GIF — batch folders supported",
@@ -596,7 +623,8 @@ fn print_help() {
     println!(
         "UpscaleLab {} — Rust AI image upscaler\n\n\
          Usage:\n  upscalelab                     Open the app\n  \
-         upscalelab upscale <in> <out> [--mode light|standard|max] [--scale 2|4]\n  \
+         upscalelab upscale <in> <out> [--mode light|standard|max] [--scale 2|4] [--device auto|gpu|cpu]\n  \
+         upscalelab --gpu-info   Show detected GPU / GPU engine\n  \
          upscalelab --version\n\n\
          Modes: light (old computers, CPU), standard (x4plus), max (x4plus + TTA, slow)",
         env!("CARGO_PKG_VERSION")
@@ -605,13 +633,14 @@ fn print_help() {
 
 fn cli_upscale(args: &[String]) -> i32 {
     if args.len() < 2 {
-        eprintln!("Usage: upscalelab upscale <in> <out> [--mode light|standard|max] [--scale 2|4]");
+        eprintln!("Usage: upscalelab upscale <in> <out> [--mode light|standard|max] [--scale 2|4] [--device auto|gpu|cpu]");
         return 2;
     }
     let input = PathBuf::from(&args[0]);
     let output = PathBuf::from(&args[1]);
     let mut mode = Mode::Light;
     let mut scale = 4u32;
+    let mut device = DevicePref::Auto;
     let mut i = 2;
     while i < args.len() {
         match args[i].as_str() {
@@ -630,6 +659,16 @@ fn cli_upscale(args: &[String]) -> i32 {
                 if scale != 2 && scale != 4 {
                     eprintln!("Scale must be 2 or 4");
                     return 2;
+                }
+                i += 2;
+            }
+            "--device" if i + 1 < args.len() => {
+                match DevicePref::parse(&args[i + 1]) {
+                    Some(d) => device = d,
+                    None => {
+                        eprintln!("Unknown device: {} (auto|gpu|cpu)", args[i + 1]);
+                        return 2;
+                    }
                 }
                 i += 2;
             }
@@ -654,7 +693,7 @@ fn cli_upscale(args: &[String]) -> i32 {
     let cancel = AtomicBool::new(false);
     let started = std::time::Instant::now();
     let mut last_pct = 0;
-    let result = upscale::upscale_image(&img, mode, scale, &models_dir, &cancel, |p| {
+    let result = upscale::upscale_image(&img, mode, scale, &models_dir, device, &cancel, |p| {
         let pct = (p.fraction() * 100.0) as i32;
         if pct >= last_pct + 10 {
             last_pct = pct;
@@ -670,7 +709,7 @@ fn cli_upscale(args: &[String]) -> i32 {
         }
     });
     match result {
-        Ok(out) => {
+        Ok((out, backend)) => {
             let format = output
                 .extension()
                 .map(|e| e.to_string_lossy().to_ascii_lowercase())
@@ -690,6 +729,7 @@ fn cli_upscale(args: &[String]) -> i32 {
                 fmt_duration(started.elapsed().as_secs_f64()),
                 mode.label()
             );
+            println!("Backend: {}", backend.describe());
             0
         }
         Err(e) => {
@@ -708,6 +748,21 @@ fn main() {
         }
         Some("--version") | Some("-V") | Some("version") => {
             println!("upscalelab {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        Some("--gpu-info") => {
+            match upscale::detect_gpu() {
+                Some(name) => println!("GPU detected: {name} (Auto will try GPU, CPU fallback)"),
+                None => println!("No Vulkan GPU found — using CPU"),
+            }
+            match upscale::find_gpu_assets() {
+                Some(a) => println!(
+                    "GPU engine: {}\nGPU models: {}",
+                    a.binary.display(),
+                    a.models_dir.display()
+                ),
+                None => println!("GPU engine: not found (CPU only)"),
+            }
             return;
         }
         Some("upscale") => {

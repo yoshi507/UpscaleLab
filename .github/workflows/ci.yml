@@ -12,12 +12,13 @@ jobs:
       - name: System deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev libvulkan-dev libx11-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
       - name: Fetch models + ONNX Runtime
         run: |
           chmod +x scripts/*.sh packaging/*.sh
           ./scripts/fetch-models.sh
           ./scripts/fetch-ort.sh
+          ./scripts/fetch-gpu.sh
       - name: Test
         env:
           ORT_LIB_LOCATION: ${{ github.workspace }}/vendor/onnxruntime/lib
@@ -36,4 +37,5 @@ jobs:
           python3 -c "from PIL import Image; Image.new('RGB',(64,64),(120,80,200)).save('/tmp/in.png')" || \
           printf 'P6\n64 64\n255\n' > /tmp/in.ppm
           ./target/release/upscalelab --version
-          if [ -f /tmp/in.png ]; then ./target/release/upscalelab upscale /tmp/in.png /tmp/out.png --mode light --scale 2; ls -lh /tmp/out.png; fi
+          ./target/release/upscalelab --gpu-info
+          if [ -f /tmp/in.png ]; then ./target/release/upscalelab upscale /tmp/in.png /tmp/out.png --mode light --scale 2; ls -lh /tmp/out.png; ./target/release/upscalelab upscale /tmp/in.png /tmp/out2.png --mode light --scale 2 --device gpu; ls -lh /tmp/out2.png; fi

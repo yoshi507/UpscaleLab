@@ -1,4 +1,5 @@
-UpscaleLab bundles pretrained Real-ESRGAN model weights, exported to ONNX.
+UpscaleLab bundles pretrained Real-ESRGAN model weights, exported to ONNX
+(CPU path) and ncnn format (GPU path).
 The app code is MIT (see LICENSE). The models are NOT MIT — they are
 BSD-3-Clause, as below. No non-commercial community models are used.
 
@@ -51,7 +52,21 @@ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 
+3. models-ncnn/realesr-general-x4v3.{param,bin}  (Light mode, GPU)
+   Same general-x4v3 weights converted to ncnn format
+   (huggingface.co/aigchacker/realesrgan-x4).
+   SHA-256 bin 85ee266b632a765a725425ba6a5620c088c8aa2939a03063b2d83b3462724cc1
+   SHA-256 param 46ffabec2494ec8fb2b4bd45622ea0d54ac2022fa9db3666e013d3f6b44d1ba3
+
+4. models-ncnn/realesrgan-x4plus.{param,bin}  (Standard/Max modes, GPU)
+   RealESRGAN_x4plus weights in ncnn format, from the official
+   Real-ESRGAN v0.2.5.0 ncnn-Vulkan ubuntu release zip
+   (SHA-256 e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96).
+
 Other components
 ----------------
-- ONNX Runtime (Microsoft, MIT) — inference engine, via the `ort` crate.
+- ONNX Runtime (Microsoft, MIT) — CPU inference engine, via the `ort` crate.
+- Real-ESRGAN-ncnn-Vulkan executable (xinntao, BSD-3-Clause) and the ncnn
+  framework (Tencent, BSD-3-Clause) — GPU inference engine, bundled
+  unmodified (symbols stripped) from the release zip above.
 - egui/eframe (MIT/Apache-2.0), image (MIT/Apache-2.0), rfd (MIT).
