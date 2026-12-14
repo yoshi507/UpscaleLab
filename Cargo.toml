@@ -1,7 +1,7 @@
 [package]
 name = "upscalelab"
 version = "1.1.0"
-edition = "2021"
+edition = "2024"
 description = "Lightweight Rust AI image upscaler for Linux — Light, Standard and Max modes, Vulkan GPU + CPU fallback"
 license = "MIT"
 repository = "https://github.com/yoshi507/UpscaleLab"
