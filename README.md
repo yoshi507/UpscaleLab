@@ -31,18 +31,33 @@ extra quality. Alpha channels are preserved.
   and `upscalelab --gpu-info` to see what was detected
 - Models bundled — works offline
 
-## Install (Linux x64)
+## Install (Linux x86_64 and arm64)
 
 Download from [Releases](https://github.com/yoshi507/UpscaleLab/releases):
 
 ```bash
-# .deb (Debian/Ubuntu/Mint)
-sudo apt install ./upscalelab_1.1.0_amd64.deb
+# x86_64 .deb (Debian/Ubuntu/Mint)
+sudo apt install ./upscalelab_1.1.1_amd64.deb
 
-# or AppImage
-chmod +x UpscaleLab-1.1.0-x86_64.AppImage
-./UpscaleLab-1.1.0-x86_64.AppImage
+# or x86_64 AppImage
+chmod +x UpscaleLab-1.1.1-x86_64.AppImage
+./UpscaleLab-1.1.1-x86_64.AppImage
+
+# Raspberry Pi 3/4/5 (64-bit Raspberry Pi OS) arm64 .deb
+curl -LO https://github.com/yoshi507/UpscaleLab/releases/download/v1.1.1/upscalelab_1.1.1_arm64.deb
+sudo apt install ./upscalelab_1.1.1_arm64.deb
+upscalelab
+
+# or arm64 AppImage
+chmod +x UpscaleLab-1.1.1-aarch64.AppImage
+./UpscaleLab-1.1.1-aarch64.AppImage
 ```
+
+arm64 note: the arm64 build runs the CPU (ONNX Runtime aarch64) path.
+The bundled ncnn-Vulkan GPU engine is only published upstream as an
+x86_64 binary, so there is no GPU sidecar on arm64 yet — Auto/GPU
+selection falls back to CPU and the status line says so. Light mode is
+the sensible mode on a Pi; Standard/Max on CPU will be slow.
 
 ## How fast is it?
 
@@ -69,8 +84,8 @@ e.g. GMA-era) can't use it — Auto detects that at runtime and uses CPU.
 export ORT_LIB_LOCATION="$PWD/vendor/onnxruntime/lib"
 export ORT_PREFER_DYNAMIC_LINK=1
 cargo build --release
-./packaging/build_deb.sh        # dist/upscalelab_<version>_amd64.deb
-./packaging/build_appimage.sh   # dist/UpscaleLab-<version>-x86_64.AppImage
+./packaging/build_deb.sh        # dist/upscalelab_<version>_<arch>.deb
+./packaging/build_appimage.sh   # dist/UpscaleLab-<version>-<arch>.AppImage
 ```
 
 ## Licences

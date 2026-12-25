@@ -14,6 +14,14 @@ set -eu
 cd "$(dirname "$0")/.."
 mkdir -p vendor/gpu models-ncnn
 
+# Upstream Real-ESRGAN ncnn-Vulkan prebuilt is x86_64-only (no aarch64
+# build is published). On arm64 (Raspberry Pi) skip the GPU sidecar:
+# UpscaleLab detects the missing sidecar and uses the ONNX CPU path.
+if [ "$(uname -m)" != "x86_64" ]; then
+    echo "Skipping ncnn-Vulkan GPU engine on $(uname -m): upstream prebuilt is x86_64-only; CPU path will be used."
+    exit 0
+fi
+
 NCNN_ZIP_SHA="e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96"
 GENERAL_BIN_SHA="85ee266b632a765a725425ba6a5620c088c8aa2939a03063b2d83b3462724cc1"
 GENERAL_PARAM_SHA="46ffabec2494ec8fb2b4bd45622ea0d54ac2022fa9db3666e013d3f6b44d1ba3"
